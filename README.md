@@ -138,10 +138,19 @@ All five must pass before handoff/deploy.
 - Single demo user; auth, AI tagging, and graph views are explicitly deferred
   (see `openspec/`).
 
+## Status
+
+Code-complete and verified: shared domain, API, frontend, design identity,
+full test suite, and ship packaging are all landed on `main`. What remains is
+operational only — deploy the backend image (Coolify/Fly.io), point the
+`vercel.json` rewrite at the live API host, and wire DNS.
+
 ## Project log
 
 - v0 (commit `2aa5eff`): end-to-end scaffold — feed, save+enrich, search,
   archive/trash, detail modal — verified in the browser.
-- This change (`openspec/changes/utilitarian-identity-and-launch/`): the
-  utilitarian design identity, async enrichment, machine/controller tests, and
-  launch packaging described above.
+- `004808c`: utilitarian design identity, async enrichment, and the full
+  machine/controller test suite
+  (`openspec/changes/utilitarian-identity-and-launch/`).
+- `f740376`: ship packaging — backend Dockerfile, Vercel rewrite, spec
+  checklist.

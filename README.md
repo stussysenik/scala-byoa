@@ -112,13 +112,21 @@ All five must pass before handoff/deploy.
 
 ## Deploy topology
 
-- **Frontend** → Vercel as a static Vite build. `vercel.json` rewrites
-  `/api/*` to the Play host. The Scala.js module is committed, so the Vercel
-  build needs only Node (no JVM/sbt).
-- **Backend** → Play can't run on Vercel; it ships as a Docker image
-  (`backend/Dockerfile`, built from `sbt backend/stage`) for a JVM host —
-  Coolify/Hetzner (the same box running the Laravel version) or Fly.io. Set
-  `APP_SECRET`; mount a volume at `/app/data` for `cards.json` persistence.
+- **Frontend** → Vercel as a static Vite build. `frontend/vercel.json`
+  rewrites `/api/*` to the Play host (placeholder
+  `byoa-scala-api.stussysenik.com` — update after the backend lands). The
+  Scala.js module is committed, so the Vercel build needs only Node (no
+  JVM/sbt).
+- **Backend** → Play can't run on Vercel; it ships as a Docker image for a
+  JVM host — Coolify/Hetzner (the same box running the Laravel version) or
+  Fly.io:
+
+  ```bash
+  docker build -f backend/Dockerfile -t byoa-backend .   # from the repo root
+  docker run -p 9000:9000 -e APP_SECRET=<64 random chars> -v byoa-data:/app/data byoa-backend
+  ```
+
+  The volume at `/app/data` persists `cards.json` across redeploys.
 
 ## Known trade-offs
 

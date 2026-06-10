@@ -1,0 +1,22 @@
+# Scala / sbt
+target/
+.bsp/
+.metals/
+.bloop/
+project/project/
+project/target/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Local data & env (frontend/.env.local is intentionally committed-free)
+backend/data/
+.env
+.env.local
+!frontend/.env.example
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,8 @@
+# BYOA JSON API
+
+GET     /api/health              controllers.HealthController.health
+GET     /api/cards               controllers.CardController.list(page: Int ?= 1, per_page: Int ?= 24, archived: Int ?= 0, trashed: Int ?= 0, q: Option[String])
+POST    /api/cards               controllers.CardController.create
+GET     /api/cards/:id           controllers.CardController.get(id: String)
+PATCH   /api/cards/:id           controllers.CardController.update(id: String)
+DELETE  /api/cards/:id           controllers.CardController.delete(id: String)

@@ -7,6 +7,21 @@ const Masonry = styled.div`
   column-gap: 16px;
 `
 
+const LoadMore = styled.button`
+  border: 1px solid #111111;
+  background: transparent;
+  color: #111111;
+  border-radius: 4px;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+
+  &:hover:not(:disabled) {
+    background: #111111;
+    color: #ffffff;
+  }
+`
+
 export function FeedGrid({
   grouping,
   hasMore,
@@ -25,6 +40,9 @@ export function FeedGrid({
   const { visualCards, nonVisualCards } = grouping
   return (
     <div className="ph4 pb5 max-w-[1480px] mx-auto">
+      {visualCards.items.length > 0 && (
+        <h2 className="mono-meta fw5 mb3 text-muted">{visualCards.label}</h2>
+      )}
       <Masonry>
         {visualCards.items.map((card) => (
           <CardPreview key={card.id} card={card} onOpen={onOpen} onTagClick={onTagClick} />
@@ -33,9 +51,7 @@ export function FeedGrid({
 
       {nonVisualCards.items.length > 0 && (
         <section className="mt4">
-          <h2 className="f7 fw6 ttu mb3" style={{ color: '#A6A29A', letterSpacing: '0.08em' }}>
-            {nonVisualCards.label}
-          </h2>
+          <h2 className="mono-meta fw5 mb3 text-muted">{nonVisualCards.label}</h2>
           <Masonry>
             {nonVisualCards.items.map((card) => (
               <CardPreview key={card.id} card={card} onOpen={onOpen} onTagClick={onTagClick} />
@@ -46,14 +62,14 @@ export function FeedGrid({
 
       {hasMore && (
         <div className="tc mt4">
-          <button
+          <LoadMore
             type="button"
             onClick={onLoadMore}
             disabled={loadingMore}
-            className="dib bn br-100 ph4 pv2 f6 fw5 cursor-pointer bg-white card-shadow hover:bg-[#FFF1EC] disabled:opacity-50"
+            className="dib ph4 pv2 mono-meta fw5 cursor-pointer disabled:opacity-50"
           >
             {loadingMore ? 'Loading…' : 'Load more'}
-          </button>
+          </LoadMore>
         </div>
       )}
     </div>

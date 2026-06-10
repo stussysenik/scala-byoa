@@ -4,27 +4,21 @@ import { computePreviewInfo, type PreviewInfo } from '../domain/shared'
 import { TagPill } from './TagPill'
 
 // -----------------------------------------------------------------------------
-// Styled shells — variants, hover physics
+// Styled shells — flat, hairline-bordered; hover = border darkens to ink
 // -----------------------------------------------------------------------------
 
-const Shell = styled.article<{ $note: boolean }>`
-  background: ${(p) => (p.$note ? '#FFF7E8' : '#FFFFFF')};
-  border-radius: 14px;
+const Shell = styled.article`
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e2e2e2;
+  border-radius: 5px;
   overflow: hidden;
   break-inside: avoid;
   cursor: pointer;
-  transition:
-    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 180ms ease;
-  box-shadow:
-    0 1px 2px rgba(26, 26, 26, 0.06),
-    0 8px 24px -12px rgba(26, 26, 26, 0.18);
+  transition: border-color 120ms ease;
 
   &:hover {
-    transform: translateY(-3px);
-    box-shadow:
-      0 2px 4px rgba(26, 26, 26, 0.08),
-      0 16px 36px -12px rgba(26, 26, 26, 0.26);
+    border-color: #111111;
   }
 `
 
@@ -35,14 +29,14 @@ const pulse = keyframes`
 
 const LoadingBlock = styled.div`
   aspect-ratio: 4 / 3;
-  background: linear-gradient(135deg, #efece6, #e3ded4);
+  background: linear-gradient(135deg, #f0f0f0, #e6e6e6);
   animation: ${pulse} 1.6s ease-in-out infinite;
 `
 
 const Img = styled.img`
   width: 100%;
   display: block;
-  background: #efece6;
+  background: #f0f0f0;
 `
 
 const Clamp = styled.p<{ $lines: number }>`
@@ -50,6 +44,16 @@ const Clamp = styled.p<{ $lines: number }>`
   -webkit-line-clamp: ${(p) => p.$lines};
   -webkit-box-orient: vertical;
   overflow: hidden;
+`
+
+const DurationChip = styled.span`
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  background: rgba(17, 17, 17, 0.85);
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 3px;
 `
 
 // -----------------------------------------------------------------------------
@@ -66,7 +70,7 @@ function domainOf(url: string | null): string | null {
 }
 
 function addedOn(iso: string): string {
-  return `Added ${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 function Visual({ card, preview }: { card: Card; preview: PreviewInfo }) {
@@ -80,13 +84,43 @@ function Visual({ card, preview }: { card: Card; preview: PreviewInfo }) {
     case 'PreviewLoading':
       return (
         <LoadingBlock className="flex-center">
-          <span className="f7 fw5 ttu" style={{ color: '#6B6862' }}>
+          <span className="mono-meta fw5 text-muted">
             {preview.enrichmentStage ?? 'enriching'}…
           </span>
         </LoadingBlock>
       )
     case 'PreviewFailed':
     case 'NoPreview':
+      return null
+  }
+}
+
+/** Card-type-specific meta row — the data is already in `metadata`. */
+function TypeMeta({ card }: { card: Card }) {
+  const m = card.metadata
+  switch (card.type) {
+    case 'social': {
+      const e = m.engagement
+      if (!e && !m.authorHandle) return null
+      return (
+        <div className="mt1 flex items-center gap-3 mono-meta text-muted">
+          {m.authorHandle && <span>{m.authorHandle}</span>}
+          {e?.likes != null && <span>♥ {e.likes}</span>}
+          {e?.retweets != null && <span>↻ {e.retweets}</span>}
+          {e?.views != null && <span>▶ {e.views}</span>}
+          {e?.comments != null && <span>✎ {e.comments}</span>}
+        </div>
+      )
+    }
+    case 'product':
+      return m.price ? <div className="mt1 mono-meta fw7 text-ink">{m.price}</div> : null
+    case 'book':
+      return m.author ? <div className="mt1 mono-meta text-muted">{m.author}</div> : null
+    case 'article':
+      return m.readingTime ? (
+        <div className="mt1 mono-meta text-muted">{m.readingTime} min read</div>
+      ) : null
+    default:
       return null
   }
 }
@@ -107,30 +141,36 @@ export function CardPreview({
   const preview = computePreviewInfo(card)
   const isNote = card.type === 'note'
   const domain = domainOf(card.url)
+  const processing = preview._tag === 'PreviewLoading'
 
   return (
-    <Shell $note={isNote} className="mb3" onClick={() => onOpen(card.id)}>
+    <Shell className="mb3" onClick={() => onOpen(card.id)}>
       <Visual card={card} preview={preview} />
+      {card.type === 'video' && card.metadata.duration && (
+        <DurationChip className="mono-meta fw5">{card.metadata.duration}</DurationChip>
+      )}
       <div className="pa3">
         {isNote ? (
           <>
-            {card.title && <h3 className="ma0 mb2 f5 fw7 font-serif">{card.title}</h3>}
+            {card.title && <h3 className="ma0 mb2 f6 fw6 text-ink">{card.title}</h3>}
             {card.content && (
-              <Clamp $lines={7} className="ma0 f6 font-serif lh-relaxed" style={{ color: '#3D3A34' }}>
+              <Clamp $lines={7} className="ma0 f6 font-serif lh-relaxed text-ink">
                 {card.content}
               </Clamp>
             )}
           </>
         ) : (
           <>
-            {card.title && <h3 className="ma0 mb1 f6 fw6 lh-snug">{card.title}</h3>}
+            {card.title && <h3 className="ma0 mb1 f6 fw6 lh-snug text-ink">{card.title}</h3>}
             {card.metadata.summary && (
-              <Clamp $lines={2} className="ma0 mb1 f7" style={{ color: '#6B6862' }}>
+              <Clamp $lines={2} className="ma0 mb1 f7 text-muted">
                 {card.metadata.summary}
               </Clamp>
             )}
           </>
         )}
+
+        <TypeMeta card={card} />
 
         {card.tags.length > 0 && (
           <div className="mt2 flex flex-wrap">
@@ -140,9 +180,9 @@ export function CardPreview({
           </div>
         )}
 
-        <div className="mt2 flex items-center justify-between f7" style={{ color: '#A6A29A' }}>
-          <span>{addedOn(card.createdAt)}</span>
-          {domain && <span className="truncate ml2">{domain}</span>}
+        <div className="mt2 flex items-center justify-between mono-meta text-muted">
+          <span>{processing ? 'enriching…' : addedOn(card.createdAt)}</span>
+          {domain && <span className="truncate ml2 normal-case">{domain}</span>}
         </div>
       </div>
     </Shell>

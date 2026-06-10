@@ -32,11 +32,18 @@ const jsonHeaders = {
   'X-Requested-With': 'XMLHttpRequest',
 }
 
+export interface ModeCounts {
+  readonly everything: number
+  readonly archive: number
+  readonly trash: number
+}
+
 export interface PaginatedCards {
   readonly cards: readonly Card[]
   readonly total: number
   readonly page: number
   readonly pageSize: number
+  readonly counts: ModeCounts | null
 }
 
 const request = <A>(
@@ -83,10 +90,14 @@ export const fetchFeedCards = (
     `/cards?${params}`,
     { headers: jsonHeaders },
     (json) => {
-      const body = json as { data?: Card[]; meta?: { total?: number } } | Card[] | null
+      const body = json as
+        | { data?: Card[]; meta?: { total?: number; counts?: ModeCounts } }
+        | Card[]
+        | null
       const cards = Array.isArray(body) ? body : (body?.data ?? [])
       const total = Array.isArray(body) ? cards.length : (body?.meta?.total ?? cards.length)
-      return { cards, total, page, pageSize }
+      const counts = Array.isArray(body) ? null : (body?.meta?.counts ?? null)
+      return { cards, total, page, pageSize, counts }
     },
     'FETCH_ERROR',
   ).pipe(
@@ -97,6 +108,15 @@ export const fetchFeedCards = (
     ),
   )
 }
+
+/** Single-card fetch — used by the machine's processing poller. */
+export const fetchCard = (id: string): Effect.Effect<Card, FeedError, ApiClient> =>
+  request(`/cards/${id}`, { headers: jsonHeaders }, decodeCard, 'FETCH_ERROR').pipe(
+    Effect.timeout(Duration.seconds(15)),
+    Effect.catchTag('TimeoutException', () =>
+      Effect.fail(mkFeedError('Request timed out', 'TIMEOUT_ERROR')),
+    ),
+  )
 
 // -----------------------------------------------------------------------------
 // Mutations

@@ -56,27 +56,29 @@ export function CardDetailModal({
           <img src={imageUrl} alt={card.title ?? ''} className="db w-100 h-full object-cover" />
         )}
 
-        <div className="pa4">
+        {/* min-w-0 lets the grid column shrink — long titles no longer overflow */}
+        <div className="pa4 min-w-0">
           <input
+            name="title"
+            id="detail-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Untitled"
-            className="db w-100 bn outline-none bg-transparent f3 fw7 font-serif mb2"
+            className="db w-100 bn outline-none bg-transparent f4 fw6 mb2 text-ink"
           />
 
           {card.metadata.summary && (
-            <p className="ma0 mb3 f6" style={{ color: '#6B6862' }}>
-              {card.metadata.summary}
-            </p>
+            <p className="ma0 mb3 f6 text-muted">{card.metadata.summary}</p>
           )}
 
           <textarea
+            name="note"
+            id="detail-note"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Add a note…"
             rows={card.type === 'note' ? 8 : 3}
-            className="db w-100 bn outline-none br3 pa3 f6 font-serif mb3 resize-none"
-            style={{ background: '#FFF7E8', color: '#3D3A34' }}
+            className="db w-100 outline-none rounded-[4px] pa3 f6 font-serif mb3 resize-none bg-white text-ink border-1 border-solid border-hairline focus:border-ink"
           />
 
           <div className="mb2">
@@ -85,11 +87,12 @@ export function CardDetailModal({
             ))}
           </div>
           <input
+            name="tags"
+            id="detail-tags"
             value={tags}
             onChange={(e) => setTags(e.target.value)}
             placeholder="tags, comma, separated"
-            className="db w-100 bn outline-none bg-transparent f7 mb3"
-            style={{ color: '#6B6862' }}
+            className="db w-100 bn outline-none bg-transparent mono-meta mb3 text-muted"
           />
 
           {card.url && (
@@ -97,8 +100,7 @@ export function CardDetailModal({
               href={card.url}
               target="_blank"
               rel="noreferrer"
-              className="db f7 mb3 no-underline truncate"
-              style={{ color: '#FF6B4A' }}
+              className="db mono-meta mb3 no-underline truncate normal-case text-accent"
             >
               {card.url} ↗
             </a>
@@ -109,30 +111,37 @@ export function CardDetailModal({
               <button
                 type="button"
                 onClick={save}
-                className="bn br-100 ph3 pv2 f7 fw6 cursor-pointer text-white"
-                style={{ background: '#FF6B4A' }}
+                className="bn rounded-[4px] ph3 pv2 mono-meta fw5 cursor-pointer text-white bg-accent hover:bg-[#0033CC]"
               >
                 Save changes
               </button>
             )}
             {mode === 'DEFAULT' ? (
-              <button type="button" onClick={() => onArchive(card.id)} className="ghost-btn bn br-100 ph3 pv2 f7 fw5 cursor-pointer bg-[#EFECE6]">
+              <button
+                type="button"
+                onClick={() => onArchive(card.id)}
+                className="rounded-[4px] ph3 pv2 mono-meta fw5 cursor-pointer bg-transparent border-1 border-solid border-hairline text-ink hover:border-ink"
+              >
                 Archive
               </button>
             ) : (
-              <button type="button" onClick={() => onRestore(card.id)} className="bn br-100 ph3 pv2 f7 fw5 cursor-pointer bg-[#EFECE6]">
+              <button
+                type="button"
+                onClick={() => onRestore(card.id)}
+                className="rounded-[4px] ph3 pv2 mono-meta fw5 cursor-pointer bg-transparent border-1 border-solid border-hairline text-ink hover:border-ink"
+              >
                 Restore
               </button>
             )}
             <button
               type="button"
               onClick={() => onTrash(card.id)}
-              className="bn br-100 ph3 pv2 f7 fw5 cursor-pointer bg-transparent"
+              className="bn rounded-[4px] ph3 pv2 mono-meta fw5 cursor-pointer bg-transparent"
               style={{ color: '#C0392B' }}
             >
               {mode === 'TRASH' ? 'Delete forever' : 'Trash'}
             </button>
-            <span className="ml-auto f7" style={{ color: '#A6A29A' }}>
+            <span className="ml-auto mono-meta text-muted">
               {new Date(card.createdAt).toLocaleDateString()}
             </span>
           </div>

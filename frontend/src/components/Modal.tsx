@@ -5,7 +5,7 @@ const Backdrop = styled.div`
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(26, 26, 26, 0.45);
+  background: rgba(17, 17, 17, 0.45);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -14,13 +14,14 @@ const Backdrop = styled.div`
 `
 
 const Panel = styled.div<{ $wide: boolean }>`
-  background: #fffdf9;
-  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e2e2;
+  border-radius: 6px;
   width: 100%;
   max-width: ${(p) => (p.$wide ? '920px' : '520px')};
   max-height: 86vh;
   overflow-y: auto;
-  box-shadow: 0 24px 80px -24px rgba(26, 26, 26, 0.5);
+  box-shadow: 0 24px 64px -32px rgba(17, 17, 17, 0.35);
 `
 
 export function Modal({

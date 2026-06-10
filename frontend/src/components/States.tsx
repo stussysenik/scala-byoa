@@ -8,8 +8,9 @@ const pulse = keyframes`
 
 const Skeleton = styled.div<{ $h: number }>`
   height: ${(p) => p.$h}px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #efece6, #e7e2d8);
+  border-radius: 5px;
+  border: 1px solid #e2e2e2;
+  background: linear-gradient(135deg, #f0f0f0, #e8e8e8);
   animation: ${pulse} 1.6s ease-in-out infinite;
   break-inside: avoid;
   margin-bottom: 16px;
@@ -34,26 +35,48 @@ export function LoadingGrid() {
   )
 }
 
+const AccentButton = styled.button`
+  border: none;
+  background: #0044ff;
+  color: #ffffff;
+  border-radius: 4px;
+  transition: background 120ms ease;
+
+  &:hover {
+    background: #0033cc;
+  }
+`
+
+const GhostButton = styled.button`
+  border: 1px solid #111111;
+  background: transparent;
+  color: #111111;
+  border-radius: 4px;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+
+  &:hover {
+    background: #111111;
+    color: #ffffff;
+  }
+`
+
 export function EmptyState({ searching, onAdd }: { searching: boolean; onAdd: () => void }) {
   return (
     <div className="tc pv5 ph4">
-      <p className="f2 font-serif ma0 mb2" style={{ color: '#1A1A1A' }}>
-        {searching ? 'Nothing matches.' : 'Your mind is empty.'}
+      <p className="f3 fw6 ma0 mb2 text-ink">
+        {searching ? 'Nothing matches.' : 'Nothing saved yet.'}
       </p>
-      <p className="f5 ma0 mb4" style={{ color: '#6B6862' }}>
+      <p className="f6 ma0 mb4 text-muted">
         {searching
           ? 'Try a different word — search covers titles, notes, tags and URLs.'
           : 'Save a link or write a note. No folders. No friction.'}
       </p>
       {!searching && (
-        <button
-          type="button"
-          onClick={onAdd}
-          className="bn br-100 ph4 pv3 f5 fw6 cursor-pointer text-white card-shadow"
-          style={{ background: '#FF6B4A' }}
-        >
+        <AccentButton type="button" onClick={onAdd} className="ph4 pv3 mono-meta fw5 cursor-pointer">
           + Save your first thing
-        </button>
+        </AccentButton>
       )}
     </div>
   )
@@ -62,17 +85,13 @@ export function EmptyState({ searching, onAdd }: { searching: boolean; onAdd: ()
 export function ErrorState({ error, onRetry }: { error: FeedError | null; onRetry: () => void }) {
   return (
     <div className="tc pv5 ph4">
-      <p className="f2 font-serif ma0 mb2">Something broke.</p>
-      <p className="f6 ma0 mb4" style={{ color: '#6B6862' }}>
+      <p className="f3 fw6 ma0 mb2 text-ink">Something broke.</p>
+      <p className="f6 ma0 mb4 text-muted">
         {error?.message ?? 'The library could not be reached.'}
       </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="bn br-100 ph4 pv2 f6 fw6 cursor-pointer bg-white card-shadow"
-      >
+      <GhostButton type="button" onClick={onRetry} className="ph4 pv2 mono-meta fw5 cursor-pointer">
         Retry
-      </button>
+      </GhostButton>
     </div>
   )
 }
@@ -81,20 +100,20 @@ const FabButton = styled.button`
   position: fixed;
   right: 28px;
   bottom: 28px;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border: none;
-  border-radius: 50%;
-  background: #ff6b4a;
+  border-radius: 5px;
+  background: #0044ff;
   color: white;
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1;
   cursor: pointer;
   z-index: 30;
-  box-shadow: 0 8px 24px -6px rgba(255, 107, 74, 0.55);
-  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: background 120ms ease;
+
   &:hover {
-    transform: scale(1.08) rotate(90deg);
+    background: #0033cc;
   }
 `
 

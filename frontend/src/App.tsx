@@ -22,10 +22,11 @@ export default function App() {
   const activeCard = state.matches({ success: 'cardOpen' }) ? getActiveCard(ctx) : null
 
   return (
-    <div className="min-h-screen" style={{ background: '#F7F6F3', color: '#1A1A1A' }}>
+    <div className="min-h-screen" style={{ background: '#FAFAFA', color: '#111111' }}>
       <TopBar
         mode={ctx.cardMode}
         query={ctx.searchQuery}
+        counts={ctx.counts}
         onSearch={(query) => send({ type: 'SEARCH', query })}
         onChangeMode={(mode) => send({ type: 'CHANGE_MODE', mode })}
       />

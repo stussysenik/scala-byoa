@@ -9,7 +9,7 @@ import repo.{CardMode, CardRepo}
 
 import java.time.Instant
 import javax.inject.{Inject, Singleton}
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.ExecutionContext
 
 /** Thin HTTP layer. Validation comes from the shared domain module; data
   * access from the repo; enrichment from the enricher. No business rules here.
@@ -23,9 +23,19 @@ class CardController @Inject() (
     extends AbstractController(cc):
 
   private def envelope(cards: Seq[Card], total: Int, page: Int, pageSize: Int): JsObject =
+    val counts = repo.counts()
     Json.obj(
       "data" -> cards,
-      "meta" -> Json.obj("total" -> total, "page" -> page, "perPage" -> pageSize),
+      "meta" -> Json.obj(
+        "total"   -> total,
+        "page"    -> page,
+        "perPage" -> pageSize,
+        "counts" -> Json.obj(
+          "everything" -> counts.everything,
+          "archive"    -> counts.archive,
+          "trash"      -> counts.trash,
+        ),
+      ),
     )
 
   def list(page: Int, perPage: Int, archived: Int, trashed: Int, q: Option[String]): Action[AnyContent] =
@@ -44,11 +54,14 @@ class CardController @Inject() (
       case None       => NotFound(Json.obj("message" -> "Card not found"))
   }
 
-  def create: Action[JsValue] = Action.async(parse.json) { request =>
+  /** Saves are instant. Link cards come back with `metadata.processing=true`
+    * and enrich on a background Future that patches the repo when done — the
+    * frontend polls until the preview lands.
+    */
+  def create: Action[JsValue] = Action(parse.json) { request =>
     val input = request.body
     val validation = Validation.validateSave(input)
-    if !validation.valid then
-      Future.successful(UnprocessableEntity(Json.obj("message" -> validation.reason)))
+    if !validation.valid then UnprocessableEntity(Json.obj("message" -> validation.reason))
     else
       val url      = (input \ "url").asOpt[String].filter(_.nonEmpty)
       val reqType  = (input \ "type").asOpt[String]
@@ -57,22 +70,45 @@ class CardController @Inject() (
       val imageUrl = (input \ "imageUrl").asOpt[String].filter(_.nonEmpty)
       val tags     = (input \ "tags").asOpt[Seq[String]].getOrElse(Seq.empty)
 
-      val enriched: Future[(String, Option[String], Option[String], JsObject)] =
-        url match
-          case Some(u) if imageUrl.isEmpty =>
-            enricher.enrich(u).map { e =>
-              val cardType = reqType.filter(t => t != "link" && t != "website").getOrElse(e.`type`)
-              (cardType, title.orElse(e.title), e.imageUrl, e.metadata)
+      val card = url match
+        case Some(u) if imageUrl.isEmpty =>
+          val pending = repo.insert(
+            Card.fresh(
+              reqType.getOrElse("link"),
+              title,
+              content,
+              url,
+              None,
+              Json.obj("processing" -> true, "enrichmentStage" -> "fetching"),
+              tags,
+            )
+          )
+          enricher.enrich(u).foreach { e =>
+            val cardType = reqType.filter(t => t != "link" && t != "website").getOrElse(e.`type`)
+            repo.update(pending.id) { c =>
+              c.copy(
+                `type` = cardType,
+                title = c.title.orElse(e.title),
+                imageUrl = e.imageUrl,
+                metadata = e.metadata,
+              )
             }
-          case _ =>
-            Future.successful((reqType.getOrElse(if url.isEmpty then "note" else "link"), title, imageUrl, Json.obj()))
+          }
+          pending
+        case _ =>
+          repo.insert(
+            Card.fresh(
+              reqType.getOrElse(if url.isEmpty then "note" else "link"),
+              title,
+              content,
+              url,
+              imageUrl,
+              Json.obj(),
+              tags,
+            )
+          )
 
-      enriched.map { case (cardType, finalTitle, finalImage, meta) =>
-        val card = repo.insert(
-          Card.fresh(cardType, finalTitle, content, url, finalImage, meta, tags)
-        )
-        Created(Json.obj("data" -> card))
-      }
+      Created(Json.obj("data" -> card))
   }
 
   /** PATCH — partial update: title, content, tags, archive/restore, trash/restore. */

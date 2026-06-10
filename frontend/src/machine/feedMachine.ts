@@ -9,20 +9,24 @@
 // - React renders snapshots — components contain zero business logic.
 // =============================================================================
 
-import { assign, fromPromise, setup } from 'xstate'
+import { assign, fromCallback, fromPromise, setup } from 'xstate'
 import type { Card, CardMode, FeedError, SaveCardInput } from '../domain/card'
 import { mkFeedError } from '../domain/card'
 import type { GroupedCards } from '../domain/shared'
 import { partitionByPreview } from '../domain/shared'
 import {
   deleteCard,
+  fetchCard,
   fetchFeedCards,
   patchCard,
   runApi,
   saveCard,
   type CardPatch,
+  type ModeCounts,
   type PaginatedCards,
 } from '../effects/cards'
+
+export type { ModeCounts }
 
 // -----------------------------------------------------------------------------
 // Context & events
@@ -38,6 +42,7 @@ export interface FeedContext {
   readonly hasMore: boolean
   readonly activeCardId: string | null
   readonly grouping: GroupedCards
+  readonly counts: ModeCounts | null
   readonly error: FeedError | null
   readonly saveError: FeedError | null
 }
@@ -57,6 +62,11 @@ export type FeedEvent =
   | { type: 'ARCHIVE_CARD'; cardId: string }
   | { type: 'RESTORE_CARD'; cardId: string }
   | { type: 'TRASH_CARD'; cardId: string }
+  | { type: 'CARD_REFRESHED'; card: Card }
+
+/** Cards whose enrichment is still running on the backend. */
+const processingIds = (cards: readonly Card[]): string[] =>
+  cards.filter((c) => c.metadata.processing === true).map((c) => c.id)
 
 const emptyGrouping = partitionByPreview([])
 
@@ -71,6 +81,7 @@ function initialContext(): FeedContext {
     hasMore: false,
     activeCardId: null,
     grouping: emptyGrouping,
+    counts: null,
     error: null,
     saveError: null,
   }
@@ -103,6 +114,26 @@ export const feedMachine = setup({
       runApi(patchCard(input.id, input.patch)),
     ),
     deleteCard: fromPromise(({ input }: { input: { id: string } }) => runApi(deleteCard(input.id))),
+
+    // Polls cards whose enrichment is still running. Re-invoked on every
+    // entry into `success`, so the id list is always fresh; stops itself once
+    // every polled card has settled.
+    pollProcessing: fromCallback<FeedEvent, { ids: string[] }>(({ input, sendBack }) => {
+      let ids = [...input.ids]
+      if (ids.length === 0) return
+      const tick = async () => {
+        const results = await Promise.all(
+          ids.map((id) => runApi(fetchCard(id)).catch(() => null)),
+        )
+        for (const card of results) if (card) sendBack({ type: 'CARD_REFRESHED', card })
+        ids = results
+          .filter((c): c is Card => c !== null && c.metadata.processing === true)
+          .map((c) => c.id)
+        if (ids.length === 0) clearInterval(timer)
+      }
+      const timer = setInterval(() => void tick(), 2000)
+      return () => clearInterval(timer)
+    }),
   },
 
   actions: {
@@ -117,8 +148,16 @@ export const feedMachine = setup({
         total: output.total,
         hasMore: output.page * output.pageSize < output.total,
         grouping: partitionByPreview(cards),
+        counts: output.counts ?? context.counts,
         error: null,
       }
+    }),
+
+    // A polled card came back — swap it in place and re-partition.
+    mergeRefreshed: assign(({ context, event }) => {
+      if (event.type !== 'CARD_REFRESHED') return {}
+      const cards = context.cards.map((c) => (c.id === event.card.id ? event.card : c))
+      return { cards, grouping: partitionByPreview(cards) }
     }),
 
     assignError: assign({
@@ -133,7 +172,8 @@ export const feedMachine = setup({
     prependSaved: assign(({ context, event }) => {
       const card = (event as unknown as { output: Card }).output
       const cards = [card, ...context.cards]
-      return { cards, total: context.total + 1, grouping: partitionByPreview(cards), saveError: null }
+      const counts = context.counts && { ...context.counts, everything: context.counts.everything + 1 }
+      return { cards, total: context.total + 1, grouping: partitionByPreview(cards), counts, saveError: null }
     }),
 
     assignSaveError: assign({
@@ -161,15 +201,32 @@ export const feedMachine = setup({
       return { cards, grouping: partitionByPreview(cards) }
     }),
 
-    // Archive/trash/restore all remove the card from the CURRENT mode's list.
+    // Archive/trash/restore all remove the card from the CURRENT mode's list,
+    // and move it between mode counts so the nav stays live without a refetch.
     removeFromList: assign(({ context, event }) => {
       const id = (event as { cardId?: string }).cardId
       if (!id) return {}
       const cards = context.cards.filter((c) => c.id !== id)
+
+      let counts = context.counts
+      if (counts) {
+        const modeKey = (
+          { DEFAULT: 'everything', ARCHIVE: 'archive', TRASH: 'trash' } as const
+        )[context.cardMode]
+        const destKey =
+          event.type === 'ARCHIVE_CARD' ? 'archive'
+          : event.type === 'RESTORE_CARD' ? 'everything'
+          : context.cardMode === 'TRASH' ? null // delete forever
+          : 'trash'
+        counts = { ...counts, [modeKey]: Math.max(0, counts[modeKey] - 1) }
+        if (destKey) counts = { ...counts, [destKey]: counts[destKey] + 1 }
+      }
+
       return {
         cards,
         total: Math.max(0, context.total - 1),
         grouping: partitionByPreview(cards),
+        counts,
         activeCardId: context.activeCardId === id ? null : context.activeCardId,
       }
     }),
@@ -229,8 +286,13 @@ export const feedMachine = setup({
 
     success: {
       initial: 'browsing',
+      invoke: {
+        src: 'pollProcessing',
+        input: ({ context }) => ({ ids: processingIds(context.cards) }),
+      },
       on: {
         OPEN_ADD: { target: 'adding' },
+        CARD_REFRESHED: { actions: 'mergeRefreshed' },
         EDIT_CARD: {
           actions: [
             'applyPatchOptimistically',

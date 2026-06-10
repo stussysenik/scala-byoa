@@ -20,18 +20,20 @@ export default defineConfig({
       fonts: {
         sans: 'Inter:400,500,600,700',
         serif: 'Libre Baskerville:400,700',
-        mono: 'JetBrains Mono',
+        mono: 'JetBrains Mono:400,500,700',
       },
     }),
   ],
   transformers: [transformerDirectives(), transformerVariantGroup()],
+  // Utilitarian high-contrast identity: monochrome chrome, one accent,
+  // hairline borders. Content supplies all the color.
   theme: {
     colors: {
-      cream: '#F7F6F3',
-      ink: '#1A1A1A',
-      'ink-soft': '#6B6862',
-      'orange-highlight': '#FF6B4A',
-      'note-paper': '#FFF7E8',
+      paper: '#FAFAFA',
+      ink: '#111111',
+      muted: '#888888',
+      hairline: '#E2E2E2',
+      accent: '#0044FF',
     },
   },
   shortcuts: [
@@ -50,7 +52,7 @@ export default defineConfig({
     ['f1', 'text-3xl'], ['f2', 'text-2xl'], ['f3', 'text-xl'], ['f4', 'text-lg'], ['f5', 'text-base'], ['f6', 'text-sm'], ['f7', 'text-xs'],
     ['fw1', 'font-100'], ['fw3', 'font-300'], ['fw4', 'font-400'], ['fw5', 'font-500'], ['fw6', 'font-600'], ['fw7', 'font-700'],
     ['measure', 'max-w-prose'],
-    // App-level
-    ['card-shadow', 'shadow-[0_1px_2px_rgba(26,26,26,0.06),0_8px_24px_-12px_rgba(26,26,26,0.18)]'],
+    // App-level: the mono-caps voice used for ALL meta, labels, tags, dates.
+    ['mono-meta', 'font-mono text-[11px] uppercase tracking-[0.08em]'],
   ],
 })

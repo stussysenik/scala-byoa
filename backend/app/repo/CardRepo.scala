@@ -14,6 +14,8 @@ enum CardMode:
 
 final case class Page(cards: Seq[Card], total: Int)
 
+final case class ModeCounts(everything: Int, archive: Int, trash: Int)
+
 /** In-memory store with JSON-file persistence. Single-user demo scale —
   * a SQL repo can replace this behind the same interface.
   */
@@ -56,6 +58,14 @@ class CardRepo @Inject() (env: play.api.Environment):
   }
 
   def find(id: String): Option[Card] = synchronized(cards.find(_.id == id))
+
+  def counts(): ModeCounts = synchronized {
+    ModeCounts(
+      everything = cards.count(inMode(_, CardMode.Default)),
+      archive = cards.count(inMode(_, CardMode.Archive)),
+      trash = cards.count(inMode(_, CardMode.Trash)),
+    )
+  }
 
   def insert(card: Card): Card = synchronized {
     cards = card +: cards

@@ -51,11 +51,11 @@ export function AddCardModal({
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className="bn br-100 ph3 pv1 f7 fw6 ttu cursor-pointer"
+              className="mono-meta fw5 ph3 pv1 cursor-pointer rounded-[4px]"
               style={{
-                background: tab === t ? '#1A1A1A' : '#EFECE6',
-                color: tab === t ? '#FFF' : '#6B6862',
-                letterSpacing: '0.06em',
+                background: tab === t ? '#111111' : 'transparent',
+                color: tab === t ? '#FFFFFF' : '#888888',
+                border: tab === t ? '1px solid #111111' : '1px solid #E2E2E2',
               }}
             >
               {t === 'link' ? 'Save a link' : 'Write a note'}
@@ -66,35 +66,41 @@ export function AddCardModal({
         {tab === 'link' ? (
           <input
             autoFocus
+            name="url"
+            id="add-card-url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https:// — paste anything"
-            className="db w-100 bn outline-none br3 pa3 f5 mb2 bg-white card-shadow"
+            className="db w-100 outline-none rounded-[4px] pa3 f6 font-mono mb2 bg-white border-1 border-solid border-hairline focus:border-ink"
           />
         ) : (
           <textarea
             autoFocus
+            name="content"
+            id="add-card-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="A thought worth keeping…"
             rows={6}
-            className="db w-100 bn outline-none br3 pa3 f5 font-serif mb2 resize-none"
-            style={{ background: '#FFF7E8', color: '#3D3A34' }}
+            className="db w-100 outline-none rounded-[4px] pa3 f5 font-serif mb2 resize-none bg-white text-ink border-1 border-solid border-hairline focus:border-ink"
           />
         )}
 
         <input
+          name="title"
+          id="add-card-title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Title (optional)"
-          className="db w-100 bn outline-none bg-transparent f6 mb2"
+          className="db w-100 bn outline-none bg-transparent f6 mb2 text-ink"
         />
         <input
+          name="tags"
+          id="add-card-tags"
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           placeholder="tags, comma, separated"
-          className="db w-100 bn outline-none bg-transparent f7 mb3"
-          style={{ color: '#6B6862' }}
+          className="db w-100 bn outline-none bg-transparent mono-meta mb3 text-muted"
         />
 
         {error && (
@@ -103,9 +109,7 @@ export function AddCardModal({
           </p>
         )}
         {verdict.valid && verdict.reason && (
-          <p className="ma0 mb2 f7" style={{ color: '#A6A29A' }}>
-            {verdict.reason}
-          </p>
+          <p className="ma0 mb2 mono-meta text-muted">{verdict.reason}</p>
         )}
 
         <div className="flex items-center gap-2">
@@ -113,16 +117,14 @@ export function AddCardModal({
             type="button"
             disabled={busy || !verdict.valid}
             onClick={() => onSubmit(input)}
-            className="bn br-100 ph4 pv2 f6 fw6 cursor-pointer text-white disabled:opacity-40"
-            style={{ background: '#FF6B4A' }}
+            className="bn rounded-[4px] ph4 pv2 mono-meta fw5 cursor-pointer text-white bg-accent hover:bg-[#0033CC] disabled:opacity-40"
           >
-            {busy ? 'Saving…' : 'Save to your mind'}
+            {busy ? 'Saving…' : 'Save'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="bn bg-transparent f7 fw5 cursor-pointer"
-            style={{ color: '#6B6862' }}
+            className="bn bg-transparent mono-meta fw5 cursor-pointer text-muted"
           >
             Cancel
           </button>
